@@ -11,7 +11,7 @@ let appStore = Env.flag("APP_STORE")
 let appStoreConditions: Settings = appStore ? .compilationConditions(["APP_STORE"]) : Settings([])
 
 let platform = Platform.iOS("26.0")
-let signing = Settings.signing(team: "5NZ4Q7NXJ4")
+let signing = Settings.signing(team: "D7A8G8U3NT")
 /// TestFlight builds stay on 9.0.0, far above any App Store version: Apple closes a version
 /// to new uploads once the App Store approves it, and TestFlight has to keep uploading.
 /// `appStoreVersion` is the App Store version in review or next to submit; raise it for
@@ -22,10 +22,10 @@ let swift6Main = Settings.swift(.v6, defaultIsolation: .mainActor, approachableC
 let nonTestableDebug = Settings.set("ENABLE_TESTABILITY", false, in: .debug)
 
 // Shared capability identifiers verified across the app and its extensions at `keel check` time.
-let appGroup = AppGroup("group.ai.opencode.mobilecode")
-let appKeychain = KeychainGroup("ai.opencode.mobilecode")
-let controlsKeychain = KeychainGroup("ai.opencode.mobilecode.controls")
-let notifyKeychain = KeychainGroup("ai.opencode.mobilecode.notification-keys")
+let appGroup = AppGroup("group.com.sweetpt.opencode")
+let appKeychain = KeychainGroup("com.sweetpt.opencode")
+let controlsKeychain = KeychainGroup("com.sweetpt.opencode.controls")
+let notifyKeychain = KeychainGroup("com.sweetpt.opencode.notification-keys")
 
 // MARK: - Swift Packages
 
@@ -50,7 +50,7 @@ let openCodeShare = ExtensionTarget(
     "OpenCodeShare",
     kind: .share,
     platform: platform,
-    bundleID: "ai.opencode.mobilecode.share",
+    bundleID: "com.sweetpt.opencode.share",
     sharedSources: [
         "OpenCode/Core/AppGroup.swift",
         "OpenCode/Core/KeychainStorage.swift",
@@ -93,7 +93,7 @@ let openCodeNotifications = ExtensionTarget(
     "OpenCodeNotifications",
     kind: .notificationService,
     platform: platform,
-    bundleID: "ai.opencode.mobilecode.notifications",
+    bundleID: "com.sweetpt.opencode.notifications",
     sharedSources: [
         "OpenCode/Core/AppGroup.swift",
         "OpenCode/System/Notifications/AppBadgeLedger.swift",
@@ -106,7 +106,6 @@ let openCodeNotifications = ExtensionTarget(
         asserting: [
             appGroup.capability,
             notifyKeychain.capability,
-            .communicationNotifications,
         ]
     ),
     settings: signing <> versioning <> .swift(.v6) <> nonTestableDebug <> appStoreConditions
@@ -116,7 +115,7 @@ let openCodeWidgets = ExtensionTarget(
     "OpenCodeWidgets",
     kind: .widgetKit,
     platform: platform,
-    bundleID: "ai.opencode.mobilecode.widgets",
+    bundleID: "com.sweetpt.opencode.widgets",
     sharedSources: [
         "OpenCode/Core/KeychainStorage.swift",
         "OpenCode/System/LiveActivity/VoiceCallActivity.swift",
@@ -144,7 +143,7 @@ let openCodeWidgets = ExtensionTarget(
 var openCode = AppTarget(
     "OpenCode",
     platform: platform,
-    bundleID: "ai.opencode.mobilecode",
+    bundleID: "com.sweetpt.opencode",
     sources: [
         .folder(
             "OpenCode",
@@ -171,7 +170,6 @@ var openCode = AppTarget(
             notifyKeychain.capability,
             .associatedDomains(["applinks:opencode.ai"]),
             .pushNotifications,
-            .communicationNotifications,
         ]
     ),
     settings: signing
@@ -354,7 +352,7 @@ let openCodeTests = UnitTestTarget(
 let openCodeUITests = UITestTarget(
     "OpenCodeUITests",
     testing: openCode,
-    bundleID: "ai.opencode.mobilecode.uitests",
+    bundleID: "com.sweetpt.opencode.uitests",
     sources: [
         .folder("OpenCodeUITests"),
         .generated("OpenCode/Settings/WhatsNew/WhatsNewList.generated.swift"),
@@ -397,7 +395,7 @@ let openCodeApprovalsScheme = Scheme(
 keelExport(
     Project(
         "OpenCode",
-        bundleIDPrefix: "ai.opencode",
+        bundleIDPrefix: "com.sweetpt",
         defaultPlatform: platform,
         fileGroups: ["TestPlans"],
         projectSettings: Settings.set("ENABLE_DEBUG_DYLIB", false, in: .debug)

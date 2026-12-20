@@ -9,7 +9,7 @@ import Synchronization
 /// enrollment must not send a public key whose private key wasn't saved.
 nonisolated struct NotificationKeyStore: Sendable {
   // Matches the existing signing prefix (also used by ControlDirectoryStore).
-  static let accessGroup = "5NZ4Q7NXJ4.ai.opencode.mobilecode.notification-keys"
+  static let accessGroup = "D7A8G8U3NT.com.sweetpt.opencode.notification-keys"
   /// The app is the only writer, so its own establish/remove/prepare keep its
   /// cache true. The extension can't see the app pair again, so it reads fresh.
   static let live = Self(cache: Bundle.main.bundleURL.pathExtension == "appex" ? nil : NotificationKeyCache())

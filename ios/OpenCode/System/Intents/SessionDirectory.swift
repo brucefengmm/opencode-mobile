@@ -158,7 +158,7 @@ nonisolated struct ControlDirectoryStore: Sendable {
   var load: @Sendable () -> SessionDirectory?
   var save: @Sendable (SessionDirectory) -> Void
 
-  static let accessGroup = "5NZ4Q7NXJ4.ai.opencode.mobilecode.controls"
+  static let accessGroup = "D7A8G8U3NT.com.sweetpt.opencode.controls"
   static let live = Self.keychain(service: "ai.opencode.mobilecode.controls", accessGroup: accessGroup)
 
   static func keychain(service: String, accessGroup: String?) -> Self {
