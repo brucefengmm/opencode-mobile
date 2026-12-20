@@ -25,3 +25,4 @@
   xcrun devicectl device process launch --device <你的手机UDID> com.sweetpt.opencode
   ```
 - 版本号固定为 `9.0.0 (37)`，本地重编译不会变化；确认是否最新靠安装时间和安装动作。
+- **一键更新+编译+装机：`../update.sh`**（`--skip-sync` 跳过官方同步；手机 UDID 从本地 `.local-udid` 读取，不入库）
