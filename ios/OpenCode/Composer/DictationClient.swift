@@ -161,6 +161,13 @@ nonisolated extension DependencyValues {
   }
 }
 
+nonisolated extension DictationClient {
+  /// Settings › Dictation: the saved transcription language's BCP-47 ID
+  /// ("" = follow the system language). Written by DictationSettingsView,
+  /// read per recording by the engine.
+  static let localeSettingKey = "dictation-locale"
+}
+
 /// How long a press takes to become a hot mic and then words: milliseconds
 /// from the touch landing on the mic to each step, recorded once per press
 /// in the diagnostics timeline (Developer Mode traces, lab marks) as
@@ -450,12 +457,16 @@ private actor SpeechSetup {
   /// A transcriber for the cached locale, its model installed, and the
   /// analyzer's input format.
   func setup() async throws -> (SpeechTranscriber, AVAudioFormat) {
+    let desired = try await Self.resolvedLocale()
     let locale: Locale
-    if let cached = self.locale {
+    if let cached = self.locale, cached.identifier(.bcp47) == desired.identifier(.bcp47) {
       locale = cached
     } else {
-      locale = try await Self.bestLocale()
+      // A changed Settings choice (or the first resolution) starts a fresh
+      // asset install for the new locale.
+      locale = desired
       self.locale = locale
+      installTask = nil
     }
     let transcriber = Self.makeTranscriber(locale: locale)
     try await installIfNeeded(for: transcriber)
@@ -507,10 +518,20 @@ private actor SpeechSetup {
     )
   }
 
-  private static func bestLocale() async throws -> Locale {
+  /// The transcription language: the Settings › Dictation override when the
+  /// device supports it, else the system language, else US English.
+  static func resolvedLocale() async throws -> Locale {
     let supported = await SpeechTranscriber.supportedLocales
+    let savedID = UserDefaults.standard.string(forKey: DictationClient.localeSettingKey)?
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    if let savedID, !savedID.isEmpty,
+       let saved = supported.first(where: { $0.identifier(.bcp47) == savedID }) {
+      AppLog.voice.notice("Dictation locale \(savedID) (saved)")
+      return saved
+    }
     let current = Locale.current
     if supported.contains(where: { $0.identifier(.bcp47) == current.identifier(.bcp47) }) {
+      AppLog.voice.notice("Dictation locale \(current.identifier(.bcp47)) (system)")
       return current
     }
     if let sameLanguage = supported.first(where: { $0.language.languageCode == current.language.languageCode }) {

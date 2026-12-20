@@ -30,6 +30,7 @@ struct SessionSettingsView: View {
   let onClose: () -> Void
   @Shared(.appTheme) private var appTheme = .system
   @Shared(.voiceModeEnabled) private var voiceModeEnabled = false
+  @AppStorage(DictationClient.localeSettingKey) private var dictationLocaleID = ""
 #if !APP_STORE
   @Shared(.developerMode) private var developerMode = false
 #endif
@@ -38,6 +39,12 @@ struct SessionSettingsView: View {
   /// A failed call's card opens Settings at Voice.
   @State private var showsVoice = false
   @State private var openedVoicePage = false
+
+  /// The Dictation row's value: the saved language's name, or "System".
+  private var dictationLocaleTitle: String {
+    guard !dictationLocaleID.isEmpty else { return "System" }
+    return Locale.current.localizedString(forIdentifier: dictationLocaleID) ?? dictationLocaleID
+  }
 
   var body: some View {
     NavigationStack {
@@ -114,6 +121,12 @@ struct SessionSettingsView: View {
           SettingsRow("Voice", symbol: "waveform", color: .indigo, value: voiceModeEnabled ? "On" : "Off")
         }
         .accessibilityIdentifier("settings-voice")
+        NavigationLink {
+          DictationSettingsView()
+        } label: {
+          SettingsRow("Dictation", symbol: "mic.fill", color: .orange, value: dictationLocaleTitle)
+        }
+        .accessibilityIdentifier("settings-dictation")
         if let notifications {
           NavigationLink {
             NotificationSettingsView(store: notifications)
