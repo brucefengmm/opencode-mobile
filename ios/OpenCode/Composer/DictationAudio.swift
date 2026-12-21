@@ -235,7 +235,11 @@ nonisolated final class DictationAudio: @unchecked Sendable {
     }
   }
 
-  static let categoryOptions: AVAudioSession.CategoryOptions = [.mixWithOthers, .allowBluetoothA2DP, .defaultToSpeaker]
+  /// No `.mixWithOthers`: activating the session pauses whatever is playing
+  /// (dictation runs over silence), and deactivating it with
+  /// `.notifyOthersOnDeactivation` lets that audio resume. Bluetooth only as
+  /// A2DP output, the speaker rather than the earpiece on a bare iPhone.
+  static let categoryOptions: AVAudioSession.CategoryOptions = [.allowBluetoothA2DP, .defaultToSpeaker]
 
   /// The sample rate and I/O buffer dictation asked for; `0` asks for none.
   struct Preferred: Equatable, Sendable {
@@ -260,6 +264,7 @@ nonisolated final class DictationAudio: @unchecked Sendable {
     var startedAt: TimeInterval
     var stoppedAt: TimeInterval?
     var backToBack: Bool
+    var otherAudioAtStart: Bool
     var preferred: Preferred
     /// What happened while it ran or finalized that rules out a hold after
     /// it (`DictationHoldRelease.ends`).
@@ -372,6 +377,7 @@ nonisolated final class DictationAudio: @unchecked Sendable {
       generation: environment.generation(),
       startedAt: now,
       backToBack: lastEnded.map { now - $0 < DictationAudioTunables.repeatWindow.value } ?? false,
+      otherAudioAtStart: otherAudio,
       preferred: preferred
     )
     environment.log("dictation_route out=\(Self.describe(session.outputPortTypes)) in=\(Self.describe(session.inputPortTypes))"
@@ -448,8 +454,16 @@ nonisolated final class DictationAudio: @unchecked Sendable {
     // meanwhile: nothing to stay ready for.
     let stopper: DictationHoldRelease? = isBackground ? .background : ended.pending.first { $0.ends(end) }
     let recorded = (ended.stoppedAt ?? now) - ended.startedAt
+    // Media was playing when the press started: activating the session
+    // paused it, so let it resume at once instead of holding the session
+    // (a hold would keep it paused).
+    if ended.otherAudioAtStart {
+      deactivateSession(lease: owner)
+      environment.log("dictation_session_released reason=media_resume end=\(end.rawValue) held=0s recorded=\(Self.format(recorded))")
+      return
+    }
     let seconds = stopper == nil
-      ? DictationHoldPolicy.seconds(for: end, recorded: recorded, otherAudio: otherAudio, backToBack: ended.backToBack)
+      ? DictationHoldPolicy.seconds(for: end, recorded: recorded, otherAudio: false, backToBack: ended.backToBack)
       : 0
     guard seconds > 0 else {
       deactivateSession(lease: owner)

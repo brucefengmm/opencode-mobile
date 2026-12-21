@@ -194,7 +194,7 @@ struct DictationAudioTests {
     _ = try harness.audio.activate()
     #expect(session.category == .playAndRecord)
     #expect(session.mode == .default)
-    #expect(session.categoryOptions == [.mixWithOthers, .allowBluetoothA2DP, .defaultToSpeaker])
+    #expect(session.categoryOptions == [.allowBluetoothA2DP, .defaultToSpeaker])
     #expect(!session.categoryOptions.contains(.allowBluetoothHFP))
     #expect(session.isActive)
     #expect(session.allowHapticsAndSystemSoundsDuringRecording)
@@ -223,7 +223,7 @@ struct DictationAudioTests {
     #expect(!builtIn.session.calls.contains { $0.hasPrefix("input=") })
   }
 
-  @Test func matchesWhatsPlayingAndKeepsItUntilTheSessionIsDeactivated() throws {
+  @Test func pausesWhatsPlayingAndLetsItResumeWhenTheRecordingEnds() throws {
     let harness = Harness()
     let session = harness.session
     session.isOtherAudioPlaying = true
@@ -240,16 +240,12 @@ struct DictationAudioTests {
     #expect(session.preferredSampleRate == 48_000)
     #expect(session.isActive)
 
-    // Held (an insert with media playing): still matched, still active.
-    harness.audio.release(.insert, owner: 1)
-    #expect(harness.audio.hold?.seconds == 8)
-    #expect(session.preferredSampleRate == 48_000)
-    #expect(session.preferredIOBufferDuration == 0.023)
-    #expect(session.isActive)
-
-    // Released: deactivated first, then the preferences cleared.
+    // Released: the media the activation paused is let resume at once —
+    // deactivated first, then the preferences cleared. Nothing is held that
+    // would keep it paused.
     session.clearCalls()
-    harness.audio.endHold(.background)
+    harness.audio.release(.insert, owner: 1)
+    #expect(harness.audio.hold == nil)
     #expect(session.calls == ["inactive notify=true", "rate=0", "buffer=0", "haptics=false"])
     #expect(!session.isActive)
   }
@@ -301,22 +297,17 @@ struct DictationAudioTests {
     #expect(sendSilent.lines.value.last == "dictation_session_held end=send hold=12s other=0 recorded=3s")
   }
 
-  @Test func aSendWhileMediaPlaysLetsGoAtOnceUnlessItsASecondPress() throws {
+  @Test func aSendWhileMediaPlaysLetsGoAtOnceSoItResumes() throws {
     let harness = Harness()
     harness.session.isOtherAudioPlaying = true
     #expect(try harness.press(.send) == nil)
     #expect(!harness.session.isActive)
-    #expect(harness.lines.value.last == "dictation_session_released reason=immediate end=send held=0s other=1")
+    #expect(harness.lines.value.last == "dictation_session_released reason=media_resume end=send held=0s recorded=3s")
 
-    // Again within 15 s: held briefly for a third.
-    harness.wait(10)
-    #expect(try harness.press(.send)?.seconds == 6)
-    #expect(harness.session.isActive)
-
-    // Long after: let go at once again.
-    harness.audio.cancelHold()
-    harness.wait(20)
+    // Again later: still lets go at once, so the paused media keeps playing.
+    harness.session.isOtherAudioPlaying = true
     #expect(try harness.press(.send) == nil)
+    #expect(harness.lines.value.last == "dictation_session_released reason=media_resume end=send held=0s recorded=3s")
   }
 
   @Test func aHoldExpiresAndDeactivates() async throws {
